@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>단가 변환 계산기</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B3A5C;
+  --blue:#2E75B6;
+  --lblue:#EBF4FF;
+  --green-bg:#F0FBF4;
+  --green-border:#A8D5B5;
+  --green-text:#1A6B3A;
+  --gray:#F5F5F5;
+  --border:#E0E0E0;
+  --text:#1A1A1A;
+  --muted:#6B6B6B;
+  --input-border:#BFCFE0;
+  --radius:10px;
+}
+html{font-size:16px}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:#F8F9FA;
+  color:var(--text);
+  min-height:100vh;
+  padding-bottom:3rem;
+}
+header{
+  background:var(--navy);
+  color:#fff;
+  padding:1.25rem 1.25rem .9rem;
+}
+header h1{font-size:1.1rem;font-weight:600;letter-spacing:-.01em}
+header p{font-size:.8rem;opacity:.65;margin-top:.25rem}
+.container{max-width:480px;margin:0 auto;padding:0 1rem}
+.fx-bar{
+  background:#fff;
+  border:.5px solid var(--border);
+  border-radius:var(--radius);
+  padding:.75rem 1rem;
+  margin:1rem 0 .75rem;
+  display:flex;align-items:center;gap:.75rem;
+}
+.fx-bar label{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.fx-bar input{
+  flex:1;text-align:right;font-size:1rem;font-weight:600;
+  border:none;outline:none;background:transparent;color:var(--navy);
+  width:0;min-width:0;
+}
+.fx-bar .unit{font-size:.8rem;color:var(--muted)}
+
+.sec-label{
+  font-size:.7rem;font-weight:600;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);
+  margin:1.25rem 0 .5rem;
+}
+.card{
+  background:#fff;
+  border:.5px solid var(--border);
+  border-radius:var(--radius);
+  overflow:hidden;
+  margin-bottom:.75rem;
+}
+.card-row{
+  display:flex;align-items:center;
+  padding:.65rem 1rem;
+  border-bottom:.5px solid var(--border);
+  gap:.5rem;
+}
+.card-row:last-child{border-bottom:none}
+.card-row.input-row{background:var(--lblue)}
+.r-label{font-size:.85rem;color:var(--muted);flex:1;min-width:0}
+.r-val{
+  font-size:.95rem;font-weight:600;color:var(--text);
+  text-align:right;min-width:90px;
+}
+.r-unit{font-size:.75rem;color:var(--muted);width:40px;text-align:right;flex-shrink:0}
+input[type=number]{
+  border:none;outline:none;
+  background:transparent;
+  font-size:.95rem;font-weight:600;
+  color:var(--navy);
+  text-align:right;
+  width:100px;
+  -moz-appearance:textfield;
+}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{display:none}
+input[type=number]::placeholder{color:#A0B4C8;font-weight:400}
+
+.total-card{
+  background:var(--green-bg);
+  border:.5px solid var(--green-border);
+  border-radius:var(--radius);
+  overflow:hidden;
+  margin-bottom:.75rem;
+}
+.total-card .card-row{border-bottom:.5px solid var(--green-border)}
+.total-card .card-row:last-child{border-bottom:none}
+.total-card .r-label{color:var(--green-text);font-weight:500}
+.total-card .r-val{color:var(--green-text)}
+.total-card .r-unit{color:var(--green-text)}
+
+.divider-row{
+  height:.5px;background:var(--border);
+}
+.sub-label{
+  font-size:.7rem;color:var(--muted);padding:.4rem 1rem .1rem;
+  background:#FAFAFA;border-bottom:.5px solid var(--border);
+  font-weight:500;letter-spacing:.04em;
+}
+
+@media(min-width:520px){
+  .container{padding:0 1.5rem}
+  header{padding:1.5rem 1.5rem 1rem}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>단가 변환 계산기</h1>
+  <p>토지 · 공사비 단위 자동 변환</p>
+</header>
+
+<div class="container">
+
+<div class="fx-bar">
+  <label>USD / KRW 환율</label>
+  <input type="number" id="fx" value="1510" inputmode="numeric" oninput="recalc()">
+  <span class="unit">원</span>
+</div>
+
+<div class="sec-label">토지 단가</div>
+
+<div class="card">
+  <div class="sub-label">입력 (하나만)</div>
+  <div class="card-row input-row">
+    <span class="r-label">원 / 평</span>
+    <input type="number" id="l_wp" placeholder="예: 24000" inputmode="decimal" oninput="fromLandWp()">
+    <span class="r-unit">원/평</span>
+  </div>
+  <div class="card-row input-row">
+    <span class="r-label">$ / m²</span>
+    <input type="number" id="l_dm" placeholder="예: 5.00" inputmode="decimal" step="0.0001" oninput="fromLandDm()">
+    <span class="r-unit">$/m²</span>
+  </div>
+  <div class="sub-label">자동 변환</div>
+  <div class="card-row">
+    <span class="r-label">원 / m²</span>
+    <span class="r-val" id="r_l_wm">—</span>
+    <span class="r-unit">원/m²</span>
+  </div>
+  <div class="card-row">
+    <span class="r-label">$ / m²</span>
+    <span class="r-val" id="r_l_dm">—</span>
+    <span class="r-unit">$/m²</span>
+  </div>
+  <div class="card-row">
+    <span class="r-label">$ / ha</span>
+    <span class="r-val" id="r_l_ha">—</span>
+    <span class="r-unit">$/ha</span>
+  </div>
+  <div class="card-row">
+    <span class="r-label">원 / 평</span>
+    <span class="r-val" id="r_l_wp">—</span>
+    <span class="r-unit">원/평</span>
+  </div>
+</div>
+
+<div class="sec-label">토지 총액</div>
+
+<div class="card">
+  <div class="sub-label">면적 입력 (하나만)</div>
+  <div class="card-row input-row">
+    <span class="r-label">ha</span>
+    <input type="number" id="l_ha" placeholder="예: 2.41" inputmode="decimal" step="0.01" oninput="fromLandHa()">
+    <span class="r-unit">ha</span>
+  </div>
+  <div class="card-row input-row">
+    <span class="r-label">m²</span>
+    <input type="number" id="l_m2" placeholder="예: 24100" inputmode="numeric" oninput="fromLandM2()">
+    <span class="r-unit">m²</span>
+  </div>
+  <div class="card-row input-row">
+    <span class="r-label">평</span>
+    <input type="number" id="l_py" placeholder="예: 7290" inputmode="numeric" oninput="fromLandPy()">
+    <span class="r-unit">평</span>
+  </div>
+</div>
+
+<div class="total-card">
+  <div class="card-row">
+    <span class="r-label">총 토지비 (USD)</span>
+    <span class="r-val" id="t_l_usd">—</span>
+    <span class="r-unit">USD</span>
+  </div>
+  <div class="card-row">
+    <span class="r-label">총 토지비 (원)</span>
+    <span class="r-val" id="t_l_won">—</span>
+    <span class="r-unit">원</span>
+  </div>
+  <div class="card-row">
+    <span class="r-label">총 토지비 (억원)</span>
+    <span class="r-val" id="t_l_eok">—</span>
+    <span class="r-unit">억원</span>
+  </div>
+</div>
+
+<div class="sec-label">공사비 단가</div>
+
+<div class="card">
+  <div class="sub-label">입력 (하나만)</div>
+  <div class="card-row input-row">
+    <span class="r-label">원 / 평</span>
+    <input type="number" id="c_wp" placeholder="예: 4500000" inputmode="numeric" oninput="fromConstrWp()">
+    <span class="r-unit">원/평</span>
+  </div>
+  <div class="card-row input-row">
+    <span class="r-label">$ / m²</span>
+    <input type="number" id="c_dm" placeholder="예: 900" inputmode="decimal" step="0.01" oninput="fromConstrDm()">
+    <span class="r-unit">$/m²</span>
+  </div>
+  <div class="sub-label">자동 변환</div>
+  <div class="card-row">
+    <span class="r-label">원 / m²</span>
+    <span class="r-val" id="r_c_wm">—</span>
+    <span class="r-unit">원/m²</span>
+  </div>
+  <div class="card-row">
+    <span class="r-label">$ / m²</span>
+    <span class="r-val" id="r_c_dm">—</span>
+    <span class="r-unit">$/m²</span>
+  </div>
+  <div class="card-row">
+    <span class="r-label">원 / 평</span>
+    <span class="r-val" id="r_c_wp">—</span>
+    <span class="r-unit">원/평</span>
+  </div>
+  <div class="card-row">
+    <span class="r-label">$ / ft²</span>
+    <span class="r-val" id="r_c_ft">—</span>
+    <span class="r-unit">$/ft²</span>
+  </div>
+</div>
+
+<div class="sec-label">공사비 총액</div>
+
+<div class="card">
+  <div class="sub-label">시공 면적 입력 (하나만)</div>
+  <div class="card-row input-row">
+    <span class="r-label">평</span>
+    <input type="number" id="c_py" placeholder="예: 1107" inputmode="numeric" oninput="fromConstrPy()">
+    <span class="r-unit">평</span>
+  </div>
+  <div class="card-row input-row">
+    <span class="r-label">m²</span>
+    <input type="number" id="c_m2" placeholder="예: 3660" inputmode="numeric" oninput="fromConstrM2()">
+    <span class="r-unit">m²</span>
+  </div>
+</div>
+
+<div class="total-card">
+  <div class="card-row">
+    <span class="r-label">총 공사비 (원)</span>
+    <span class="r-val" id="t_c_won">—</span>
+    <span class="r-unit">원</span>
+  </div>
+  <div class="card-row">
+    <span class="r-label">총 공사비 (억원)</span>
+    <span class="r-val" id="t_c_eok">—</span>
+    <span class="r-unit">억원</span>
+  </div>
+  <div class="card-row">
+    <span class="r-label">총 공사비 (USD)</span>
+    <span class="r-val" id="t_c_usd">—</span>
+    <span class="r-unit">USD</span>
+  </div>
+</div>
+
+</div>
+
+<script>
+const PY=3.30579,FT2=10.764;
+let landDpm=null,landHaVal=null,constrWpp=null,constrPyVal=null;
+
+function getFx(){return parseFloat(document.getElementById('fx').value)||1510;}
+
+function fmt(v,d=0){
+  if(v===null||v===undefined||isNaN(v))return'—';
+  if(d===0)return Math.round(v).toLocaleString('ko-KR');
+  return v.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function set(id,v,d=0){document.getElementById(id).textContent=fmt(v,d);}
+
+function fromLandWp(){
+  const v=parseFloat(document.getElementById('l_wp').value);
+  if(!isNaN(v)){landDpm=v/PY/getFx();}else{landDpm=null;}
+  updateLandResults();updateLandTotal();
+}
+function fromLandDm(){
+  const v=parseFloat(document.getElementById('l_dm').value);
+  if(!isNaN(v)){landDpm=v;}else{landDpm=null;}
+  updateLandResults();updateLandTotal();
+}
+function updateLandResults(){
+  const d=landDpm,f=getFx();
+  if(d===null){['r_l_wm','r_l_dm','r_l_ha','r_l_wp'].forEach(id=>set(id,null));return;}
+  set('r_l_wm',d*f,1);
+  set('r_l_dm',d,4);
+  set('r_l_ha',d*10000,1);
+  set('r_l_wp',d*f*PY,0);
+}
+function fromLandHa(){
+  const v=parseFloat(document.getElementById('l_ha').value);
+  if(!isNaN(v)){
+    landHaVal=v;
+    document.getElementById('l_m2').value=Math.round(v*10000);
+    document.getElementById('l_py').value=Math.round(v*10000/PY);
+  }else{landHaVal=null;}
+  updateLandTotal();
+}
+function fromLandM2(){
+  const v=parseFloat(document.getElementById('l_m2').value);
+  if(!isNaN(v)){
+    landHaVal=v/10000;
+    document.getElementById('l_ha').value=landHaVal.toFixed(4);
+    document.getElementById('l_py').value=Math.round(v/PY);
+  }else{landHaVal=null;}
+  updateLandTotal();
+}
+function fromLandPy(){
+  const v=parseFloat(document.getElementById('l_py').value);
+  if(!isNaN(v)){
+    landHaVal=v*PY/10000;
+    document.getElementById('l_ha').value=landHaVal.toFixed(4);
+    document.getElementById('l_m2').value=Math.round(v*PY);
+  }else{landHaVal=null;}
+  updateLandTotal();
+}
+function updateLandTotal(){
+  if(landHaVal===null||landDpm===null){
+    ['t_l_usd','t_l_won','t_l_eok'].forEach(id=>set(id,null));return;
+  }
+  const usd=landDpm*landHaVal*10000;
+  const won=usd*getFx();
+  set('t_l_usd',usd,0);
+  set('t_l_won',won,0);
+  set('t_l_eok',won/100000000,3);
+}
+
+function fromConstrWp(){
+  const v=parseFloat(document.getElementById('c_wp').value);
+  if(!isNaN(v)){constrWpp=v;}else{constrWpp=null;}
+  updateConstrResults();updateConstrTotal();
+}
+function fromConstrDm(){
+  const v=parseFloat(document.getElementById('c_dm').value);
+  if(!isNaN(v)){constrWpp=v*getFx()*PY;}else{constrWpp=null;}
+  updateConstrResults();updateConstrTotal();
+}
+function updateConstrResults(){
+  const w=constrWpp,f=getFx();
+  if(w===null){['r_c_wm','r_c_dm','r_c_wp','r_c_ft'].forEach(id=>set(id,null));return;}
+  const dm=w/PY/f;
+  set('r_c_wm',w/PY,1);
+  set('r_c_dm',dm,2);
+  set('r_c_wp',w,0);
+  set('r_c_ft',dm/FT2,2);
+}
+function fromConstrPy(){
+  const v=parseFloat(document.getElementById('c_py').value);
+  if(!isNaN(v)){
+    constrPyVal=v;
+    document.getElementById('c_m2').value=Math.round(v*PY);
+  }else{constrPyVal=null;}
+  updateConstrTotal();
+}
+function fromConstrM2(){
+  const v=parseFloat(document.getElementById('c_m2').value);
+  if(!isNaN(v)){
+    constrPyVal=v/PY;
+    document.getElementById('c_py').value=Math.round(constrPyVal);
+  }else{constrPyVal=null;}
+  updateConstrTotal();
+}
+function updateConstrTotal(){
+  if(constrPyVal===null||constrWpp===null){
+    ['t_c_won','t_c_eok','t_c_usd'].forEach(id=>set(id,null));return;
+  }
+  const won=constrWpp*constrPyVal;
+  set('t_c_won',won,0);
+  set('t_c_eok',won/100000000,3);
+  set('t_c_usd',won/getFx(),0);
+}
+
+function recalc(){
+  updateLandResults();updateLandTotal();
+  updateConstrResults();updateConstrTotal();
+}
+</script>
+</body>
+</html>
